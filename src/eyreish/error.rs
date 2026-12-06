@@ -594,11 +594,13 @@ where
     E: 'static,
 {
     if TypeId::of::<D>() == target {
-        let unerased = e.cast::<ErrorImpl<ContextError<D, E>>>().deref();
-        Some(Ref::new(&unerased._object.msg).cast::<()>())
+        let unerased = e.cast::<ErrorImpl<ContextError<D, E>>>();
+        let inner = unsafe { ptr::addr_of!((*unerased.as_ptr())._object.msg) };
+        Some(Ref::from_raw(unsafe { NonNull::new_unchecked(inner.cast_mut()) }).cast::<()>())
     } else if TypeId::of::<E>() == target {
-        let unerased = e.cast::<ErrorImpl<ContextError<D, E>>>().deref();
-        Some(Ref::new(&unerased._object.error).cast::<()>())
+        let unerased = e.cast::<ErrorImpl<ContextError<D, E>>>();
+        let inner = unsafe { ptr::addr_of!((*unerased.as_ptr())._object.error) };
+        Some(Ref::from_raw(unsafe { NonNull::new_unchecked(inner.cast_mut()) }).cast::<()>())
     } else {
         None
     }
@@ -633,11 +635,13 @@ unsafe fn context_chain_downcast<D>(
 where
     D: 'static,
 {
-    let unerased = e.cast::<ErrorImpl<ContextError<D, Report>>>().deref();
     if TypeId::of::<D>() == target {
-        Some(Ref::new(&unerased._object.msg).cast::<()>())
+        let unerased = e.cast::<ErrorImpl<ContextError<D, Report>>>();
+        let inner = unsafe { ptr::addr_of!((*unerased.as_ptr())._object.msg) };
+        Some(Ref::from_raw(unsafe { NonNull::new_unchecked(inner.cast_mut()) }).cast::<()>())
     } else {
         // Recurse down the context chain per the inner error's vtable.
+        let unerased = e.cast::<ErrorImpl<ContextError<D, Report>>>().deref();
         let source = &unerased._object.error;
         (vtable(source.inner.ptr).object_downcast)(source.inner.by_ref(), target)
     }
